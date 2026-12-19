@@ -10,7 +10,10 @@ Add one object with: `name`, `color`, mascot `sprite`/`spriteMove` (pixel maps),
 `words` (practice words built only from known letters) and `pictures` (everyday word + emoji
 for "בְּמָה זֶה מַתְחִיל?"). The letter practice, word practice, both games and the cave room
 pick the new family up automatically. `room` picks the family's spot in the cave room:
-`ceiling` (bats), `air` (butterflies), anything else = the pond (frogs). The browser console warns about config mistakes.
+`ceiling` (bats), then one band each, top to bottom: `vine` (monkeys hang from vines), `air` (butterflies),
+`pond` (frogs), `ground` (bears on a rock ledge). Hand-traced strokes can go through `curve([...])`, which
+smooths a few points into a curve. A letter may climb above the ceiling (negative y, cursive ל); the board
+and the letter cards make room for it. The browser console warns about config mistakes.
 
 ## Games (same for every family)
 - **בְּמָה זֶה מַתְחִיל?** picture → tap the first letter (auto-checked) → write it on the board
@@ -24,3 +27,7 @@ pick the new family up automatically. `room` picks the family's spot in the cave
 - Butterflies (קְבוּצַת הַפַּרְפָּרִים): ס כ ז ם פ צ ד ך, workbook pp.35–39. Every letter starts at the top left
   (by the butterfly's body) and goes right first. ס = the wing on p.37; ז ם פ צ ד traced from p.39;
   כ and ך only appear in the p.35 grid, so their start follows the same rule.
+- Bears (קְבוּצַת הַדֹּב): א ג ל ע ף ץ, traced from the cursive row of the workbook's bear page. ל climbs above
+  the ceiling, ף and ץ end with a loop in the pit. Stroke start points follow the usual cursive way (א: the long
+  line first, then the curve on the right); check with the teacher.
+- Monkeys (קְבוּצַת זְנַב הַקּוֹף): ט ש. ט starts at the top right and curls down like the tail; ש starts in the middle.
