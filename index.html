@@ -33,7 +33,10 @@ button{font-family:inherit;cursor:pointer;border:0}
 .seg button{background:var(--stone);color:#fff;font-size:18px;font-weight:700;padding:10px 14px}
 .seg button.on{background:var(--em2)}
 /* family tabs */
-.fams{display:flex;gap:12px;justify-content:center;padding:0 18px 4px;flex:0 0 auto}
+.fams{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 18px 4px;flex:0 0 auto}
+.fams.many{gap:8px}
+.fams.many .fam{font-size:18px;padding:6px 12px 6px 8px;gap:8px}
+.fams.many .fam small{font-size:14px}
 .fam{display:flex;align-items:center;gap:10px;background:var(--stone);color:#fff;font-size:21px;font-weight:800;padding:8px 18px 8px 12px;border-radius:4px;opacity:.7;
   box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.08)}
 .fam .ms{width:40px;height:32px}
@@ -233,7 +236,7 @@ button{font-family:inherit;cursor:pointer;border:0}
    A letter = width + name + strokes (each stroke is a polyline, drawn in order,
    starting at its first point). Every game reads only from this config.
    ===================================================================== */
-const PAL = {k:"#111",d:"#2b2433",g:"#4b4256",G:"#6d6380",w:"#fff",r:"#e2453c",e:"#3ad17a",E:"#1f9d55",l:"#b6ffd2",y:"#ffcf4a",o:"#f08a24",b:"#7a4a24",B:"#5a3418",s:"#9a9a9a",S:"#6a6a6a",f:"#57b947",F:"#2f7a2a",p:"#b9e88a",V:"#6a2f86",m:"#d9529c",v:"#f7b6e0"};
+const PAL = {k:"#111",d:"#2b2433",g:"#4b4256",G:"#6d6380",w:"#fff",r:"#e2453c",e:"#3ad17a",E:"#1f9d55",l:"#b6ffd2",y:"#ffcf4a",o:"#f08a24",b:"#7a4a24",B:"#5a3418",s:"#9a9a9a",S:"#6a6a6a",f:"#57b947",F:"#2f7a2a",p:"#b9e88a",V:"#6a2f86",m:"#d9529c",v:"#f7b6e0",a:"#b5733a",n:"#ecd2a2",u:"#e08a2e",h:"#f6dfa8"};
 const BAT = [ // hanging upside down, feet up
   "....kk..kk....",
   "....kgkkgk....",
@@ -302,10 +305,75 @@ const BUTTERFLY_FLY = [ // wings half closed
   "....VVkVV....",
   "......k......"];
 
+const BEAR = [ // our own blocky bear, standing
+  ".kk.......kk.",
+  "kaak.....kaak",
+  "kankkkkkkknak",
+  ".kaaaaaaaaak.",
+  "kaakaaaaakaak",
+  "kaaaannnaaaak",
+  "kaaannknnaaak",
+  ".kaaannnaaak.",
+  "..kkaaaaakk..",
+  ".kaannnnnaak.",
+  "kaaannnnnaaak",
+  "kaaannnnnaaak",
+  ".kaakkkkkaak.",
+  ".kkk.....kkk."];
+const BEAR_WALK = [ // waving, one foot forward
+  ".kk.......kk.",
+  "kaak.....kaak",
+  "kankkkkkkknak",
+  ".kaaaaaaaaak.",
+  "kaakaaaaakaak",
+  "kaaaannnaaaak",
+  "kaaannknnaaak",
+  ".kaaannnaaakk",
+  "..kkaaaaakkak",
+  ".kaannnnnakak",
+  "kaaannnnnak..",
+  "kaaannnnnak..",
+  ".kaakkkkaak..",
+  "kkkk....kkk.."];
+const MONKEY = [ // our own blocky monkey, curly tail
+  "....kkkkkk......",
+  "...kuuuuuuk.....",
+  ".kkuhhuuhhukk...",
+  "kuhuhkhhkhuhuk..",
+  "kuhuhhhhhhuhuk..",
+  ".kkuhhkkhhukk...",
+  "...kuhhhhuk.kkk.",
+  "....kkkkkk.kuuuk",
+  "...kuuhhuuk.k.uk",
+  "..kuuhhhhuuk..uk",
+  "..kuuhhhhuuk.kuk",
+  "...kuuuuuukuuuk.",
+  "..kuuk..kuukkk..",
+  "..kkkk..kkkk...."];
+const MONKEY_SWING = [ // arms up, swinging
+  "kk..........kk..",
+  "kuk.kkkkkk.kuk..",
+  ".kukuuuuuukuk...",
+  ".kkuhhuuhhukk...",
+  "kuhuhkhhkhuhuk..",
+  "kuhuhhhhhhuhuk..",
+  ".kkuhhkkhhukk...",
+  "...kuhhhhuk.kkk.",
+  "....kkkkkk.kuuuk",
+  "...kuuhhuuk.k.uk",
+  "..kuuhhhhuuk..uk",
+  "...kuuuuuukuuuk.",
+  "...kuk..kukkk...",
+  "...kkk..kkk....."];
+
 function arcPts(cx,cy,rx,ry,a0,a1,n=7){ const o=[]; for(let i=1;i<=n;i++){ const a=(a0+(a1-a0)*i/n)*Math.PI/180; o.push([Math.round((cx+rx*Math.cos(a))*10)/10, Math.round((cy+ry*Math.sin(a))*10)/10]); } return o; }
 // "frog jump": start on the ceiling at the left, go right, round the corner, down the right side to yEnd
 // an arc that includes its own first point
 function arcFrom(cx,cy,rx,ry,a0,a1,n=10){ const a=a0*Math.PI/180; return [[Math.round((cx+rx*Math.cos(a))*10)/10, Math.round((cy+ry*Math.sin(a))*10)/10], ...arcPts(cx,cy,rx,ry,a0,a1,n)]; }
+// a smooth curve through hand-placed points (traced from the workbook), Catmull-Rom, n points per gap
+function curve(p,n=4){ const o=[p[0]]; for(let i=0;i<p.length-1;i++){ const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)];
+  for(let k=1;k<=n;k++){ const t=k/n,t2=t*t,t3=t2*t, f=(A,B,C,D)=>.5*(2*B+(C-A)*t+(2*A-5*B+4*C-D)*t2+(3*B-A-3*C+D)*t3);
+    o.push([Math.round(f(a[0],b[0],c[0],d[0])*10)/10, Math.round(f(a[1],b[1],c[1],d[1])*10)/10]); } } return o; }
 function topArc(x0, xr, yEnd=100){ const rx=Math.min(38,(xr-x0)*.55), ry=44; return [[x0,0],[xr-rx,0], ...arcPts(xr-rx,ry,rx,ry,-90,0,9), [xr,yEnd]]; }
 
 const FAMILIES = [
@@ -404,6 +472,62 @@ const FAMILIES = [
       {w:"פִּיל",e:"🐘"},{w:"פִּיצָה",e:"🍕"},{w:"פַּרְפַּר",e:"🦋"},{w:"פִּינְגְּוִין",e:"🐧"},
       {w:"צָב",e:"🐢"},{w:"צִפּוֹר",e:"🐦"},{w:"צְפַרְדֵּעַ",e:"🐸"},
       {w:"דָּג",e:"🐟"},{w:"דֻּבִּי",e:"🧸"},{w:"דְּבוֹרָה",e:"🐝"},{w:"דֶּלֶת",e:"🚪"},{w:"דּוֹלְפִין",e:"🐬"},
+    ],
+  },
+  {
+    id:"bears", name:"קְבוּצַת הַדֹּב", color:"#9a5a2a",
+    sprite:BEAR, spriteMove:BEAR_WALK, perch:"sit", room:"ground",
+    showMe:"🐻 תַּרְאֶה לִי", watchMsg:"הַדֹּב מַרְאֶה אֶת הַדֶּרֶךְ",
+    newLetter:ch=>`דֹּב חָדָשׁ הִגִּיעַ לַמְּעָרָה! ${ch}`,
+    order:["א","ג","ל","ע","ף","ץ"],
+    // workbook page "קבוצת הדוב": the cursive row traced from the page. ל climbs above the ceiling,
+    // ף and ץ go down to the pit with their loop. Start points follow the usual cursive way (check with the teacher).
+    letters:{
+      "א": {w:88, name:"אָלֶף", strokes:[curve([[24,0],[21,30],[16,60],[11,84],[8,100]]), curve([[84,32],[66,29],[46,33],[31,41],[23,52],[22,62],[28,71],[44,79],[64,84],[82,84]])]},
+      "ג": {w:72, name:"גִּימֶל", strokes:[curve([[60,0],[61,22],[57,31],[41,30],[23,36],[9,50],[3,70],[11,88],[31,99],[50,96],[63,87],[68,75]])]},
+      "ל": {w:92, name:"לָמֶד", strokes:[curve([[90,-17],[82,-26],[70,-30],[56,-29],[47,-18],[44,0],[44,26],[45,56],[46,82],[41,94],[26,99],[10,94],[2,80],[6,63],[20,55],[39,54],[46,55]])]},
+      "ע": {w:72, name:"עַיִן", strokes:[curve([[10,4],[27,17],[42,29],[57,43],[66,62],[64,83],[50,97],[30,99],[11,90],[4,73],[13,54],[31,37],[48,21],[66,8]])]},
+      "ף": {w:98, name:"פֵּא סוֹפִית", strokes:[curve([[34,75],[19,76],[8,66],[10,50],[23,44],[46,45],[72,48],[89,46],[95,28],[89,8],[76,0],[62,2],[54,16],[52,45],[51,77],[49,117],[47,138],[36,148],[19,148],[6,134],[8,107],[23,95],[44,94],[50,96]])]},
+      "ץ": {w:98, name:"צָדִי סוֹפִית", strokes:[curve([[30,14],[23,8],[11,10],[4,24],[9,44],[27,54],[56,56],[81,54],[95,40],[94,14],[81,1],[66,1],[56,12],[50,38],[49,78],[49,122],[46,138],[34,148],[18,146],[5,130],[7,106],[23,96],[43,95],[49,97]])]},
+    },
+    words:[
+      {id:"d_aba",   show:"אַבָּא",  letters:["א","ב","א"]},
+      {id:"d_gan",   show:"גַּן",    letters:["ג","ן"]},
+      {id:"d_lev",   show:"לֵב",    letters:["ל","ב"]},
+      {id:"d_etz",   show:"עֵץ",    letters:["ע","ץ"]},
+      {id:"d_af",    show:"אַף",    letters:["א","ף"]},
+      {id:"d_dag",   show:"דָּג",    letters:["ד","ג"]},
+      {id:"d_gamal", show:"גָּמָל",  letters:["ג","מ","ל"]},
+    ],
+    pictures:[
+      {w:"אַרְיֵה",e:"🦁"},{w:"אֲנָנָס",e:"🍍"},{w:"אוֹטוֹבּוּס",e:"🚌"},{w:"אֹזֶן",e:"👂"},{w:"אֲבַטִּיחַ",e:"🍉"},
+      {w:"גְּלִידָה",e:"🍦"},{w:"גִּיטָרָה",e:"🎸"},{w:"גֶּזֶר",e:"🥕"},{w:"גָּמָל",e:"🐪"},
+      {w:"לִימוֹן",e:"🍋"},{w:"לֶחֶם",e:"🍞"},{w:"לֵב",e:"❤️"},{w:"לְוִיָּתָן",e:"🐋"},
+      {w:"עֵץ",e:"🌳"},{w:"עוּגָה",e:"🎂"},{w:"עַכְבָּר",e:"🐭"},{w:"עָנָן",e:"☁️"},
+    ],
+  },
+  {
+    id:"monkeys", name:"קְבוּצַת זְנַב הַקּוֹף", color:"#d9822b",
+    sprite:MONKEY, spriteMove:MONKEY_SWING, perch:"sit", room:"vine",
+    showMe:"🐒 תַּרְאֶה לִי", watchMsg:"הַקּוֹף מַרְאֶה אֶת הַדֶּרֶךְ",
+    newLetter:ch=>`קוֹף חָדָשׁ הִתְנַדְנֵד לַמְּעָרָה! ${ch}`,
+    order:["ט","ש"],
+    // workbook page "קבוצת זנב הקוף": ט starts at the top right and curls down like the monkey's tail;
+    // ש starts in the middle, goes up and around. Traced from the cursive row on the page.
+    letters:{
+      "ט": {w:80, name:"טֵית", strokes:[curve([[64,0],[47,8],[29,23],[13,41],[3,62],[7,80],[20,94],[40,100],[60,95],[73,82],[76,64],[71,49],[65,47]])]},
+      "ש": {w:70, name:"שִׁין", strokes:[curve([[13,60],[28,57],[45,51],[58,36],[63,20],[54,7],[38,1],[20,3],[7,16],[1,38],[3,64],[13,85],[30,98],[48,99],[61,90],[65,75],[63,69]])]},
+    },
+    words:[
+      {id:"q_tov",    show:"טוֹב",   letters:["ט","ו","ב"]},
+      {id:"q_shir",   show:"שִׁיר",   letters:["ש","י","ר"]},
+      {id:"q_til",    show:"טִיל",   letters:["ט","י","ל"]},
+      {id:"q_shemesh",show:"שֶׁמֶשׁ",  letters:["ש","מ","ש"]},
+      {id:"q_shatiach",show:"שָׁטִיחַ", letters:["ש","ט","י","ח"]},
+    ],
+    pictures:[
+      {w:"טֶלֶפוֹן",e:"📱"},{w:"טַוָּס",e:"🦚"},{w:"טִיל",e:"🚀"},{w:"טְרַקְטוֹר",e:"🚜"},{w:"טִיגְרִיס",e:"🐯"},
+      {w:"שָׁעוֹן",e:"⏰"},{w:"שֶׁמֶשׁ",e:"☀️"},{w:"שׁוֹקוֹלָד",e:"🍫"},{w:"שַׁבְּלוּל",e:"🐌"},{w:"שֵׁן",e:"🦷"},
     ],
   },
 ];
@@ -519,7 +643,8 @@ function glyphSVG(letters, pad=14, color="#1d2340"){
   const lay = layout(letters); const W0=lay.width+pad*2;
   let lines=`<line x1="0" y1="0" x2="${W0}" y2="0" stroke="#3b4a8c" stroke-width="2"/><line x1="0" y1="100" x2="${W0}" y2="100" stroke="#3b4a8c" stroke-width="2"/><line x1="0" y1="150" x2="${W0}" y2="150" stroke="#3b4a8c" stroke-width="1" stroke-dasharray="6 6" opacity=".5"/>`;
   let ps=""; lay.items.forEach(it=>it.strokes.forEach(s=>{ ps+=`<polyline fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" points="${s.map(q=>(q[0]+pad)+","+q[1]).join(" ")}"/>`; }));
-  return `<svg viewBox="0 -25 ${W0} 190" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${lines}${ps}</svg>`;
+  const top=Math.min(-25, Math.min(...lay.items.flatMap(it=>it.strokes.flat().map(q=>q[1])))-10);
+  return `<svg viewBox="0 ${top} ${W0} ${165-top}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${lines}${ps}</svg>`;
 }
 function layout(letters, gap=22){ // place letters right-to-left; x in units from left edge of the word
   const ws=letters.map(c=>LETTERS[c].w); const width=ws.reduce((a,b)=>a+b,0)+gap*(letters.length-1);
@@ -532,7 +657,7 @@ function letterUnlocked(i){ const ord=fam().order; if(S.unlockAll||i===0) return
 function wordUnlocked(w){ return S.unlockAll || w.letters.every(c=>L(c).done); }
 
 function renderFams(){
-  const box=document.getElementById("fams"); box.innerHTML="";
+  const box=document.getElementById("fams"); box.innerHTML=""; box.classList.toggle("many", FAMILIES.length>4);
   FAMILIES.forEach(f=>{
     const done=f.order.filter(c=>L(c).done).length;
     const b=document.createElement("button"); b.className="fam"+(f.id===S.family?" on":""); b.style.setProperty("--fc",f.color);
@@ -596,11 +721,13 @@ function resize(){
   if(!P) return;
   const lay=layout(P.letters);
   const finger = S.mode==="finger";
-  // unit height H: band from -10..160 must fit vertically; width must fit horizontally
-  let H = Math.min(r.height/2.15, (r.width*.82)/ (lay.width/100), finger? 330 : 230);
+  // unit height H: band from -10..160 must fit vertically; width must fit horizontally.
+  // A letter that climbs above the ceiling (cursive ל) makes the band taller by that much.
+  const up=Math.max(0, -Math.min(...lay.items.flatMap(it=>it.strokes.flat().map(q=>q[1]))))/100;
+  let H = Math.min(r.height/(2.15+up), (r.width*.82)/ (lay.width/100), finger? 330 : 230);
   if(P.kind==="word") H=Math.min(H, finger?240:190);
   const s=H/100, wpx=lay.width*s;
-  const ox=(r.width-wpx)/2, oy=Math.max(70, (r.height-1.5*H)/2 - 10);
+  const ox=(r.width-wpx)/2, oy=Math.max(70, (r.height-(1.5+up)*H)/2 - 10) + up*H;
   geo={W:r.width, Hh:r.height, s, ox, oy, H, lay,
        strokes: lay.items.flatMap(it=>it.strokes.map(st=>st.map(([x,y])=>[ox+x*s, oy+y*s]))),
        tol: H*(finger?.16:.13), wide: H*(finger?.30:.24), half: H*(finger?.12:.10)};
@@ -1027,6 +1154,9 @@ function drawRoom(){
   const allLetters=FAMILIES.flatMap(f=>f.order), lit=allLetters.filter(ch=>L(ch).done).length;
   g.fillStyle=`rgba(255,200,120,${Math.min(.5,0.04+lit*0.03)})`; g.fillRect(B,B*1.5,W0-2*B,H0-2.5*B);
   const label=(txt,on,x,y,size)=>{ g.fillStyle=on?"#fff":"#fff5"; g.font=`800 ${Math.round(size)}px Rubik`; g.textAlign="center"; g.fillText(on?txt:"?", x, y); };
+  // the families that are not on the ceiling share the space down to the emerald pile, one band each
+  const ROOM_ORDER=["vine","air","pond","ground"], rank=f=>{ const i=ROOM_ORDER.indexOf(f.room); return i<0?2:i; };
+  const mids=FAMILIES.filter(f=>f.room!=="ceiling").sort((x,y)=>rank(x)-rank(y)), bandTop=B*4.3, bandBot=H0-B*3.8, bandH=(bandBot-bandTop)/Math.max(1,mids.length);
   FAMILIES.forEach(f=>{
     const ord=f.order, slotW=(W0-2*B)/ord.length;
     if(f.room==="ceiling"){
@@ -1035,16 +1165,26 @@ function drawRoom(){
         drawPix(g,f.sprite,cx-7*px,y0,px,done?1:.18);
         if(done) drawPix(g,TORCH,cx+slotW*.3,y0+B*1.1,px*.7);
         label(ch,done,cx,y0+px*11+B*.9,B*.8); });
-    } else if(f.room==="air"){ // butterflies flutter between the bats and the pond
-      const top=B*4.5, bot=H0*.56-B*1.15, px=Math.max(2,Math.min(B/8,(bot-top-B*.7)/12.5));
-      ord.forEach((ch,i)=>{ const done=L(ch).done, cx=W0-B-slotW*(i+.5);
-        drawPix(g,done?f.sprite:f.spriteMove,cx-6.5*px,top,px,done?1:.18);
-        label(ch,done,cx,top+px*12+B*.5,B*.5); });
-    } else { // pond in the middle of the cave
-      const yP=H0*.56; g.fillStyle="#1e4f63"; g.fillRect(B,yP,W0-2*B,B*.8); g.fillStyle="#2c6d85"; for(let x=B;x<W0-B;x+=B*.8) g.fillRect(x,yP,B*.4,4);
-      ord.forEach((ch,i)=>{ const done=L(ch).done, cx=W0-B-slotW*(i+.5), px=Math.max(3,B/7);
-        drawPix(g,f.sprite,cx-6*px,yP-9*px+px*2,px,done?1:.18);
-        label(ch,done,cx,yP+B*.65,B*.6); });
+    } else { // every other family gets its own band between the bats and the treasure
+      const k=mids.indexOf(f), top=bandTop+k*bandH, bot=top+bandH;
+      const hang=f.room==="vine", ref=hang?f.spriteMove:f.sprite, rows=ref.length, cols=ref[0].length;
+      const px=Math.max(2,Math.min(B/7,(bandH-B*(hang?.45:.3))/rows,slotW*.5/cols)), sh=rows*px, sw=cols*px;
+      let sy=bot-sh-B*.12;
+      if(f.room==="pond"){ // water along the bottom of the band
+        g.fillStyle="#1e4f63"; g.fillRect(B,bot-B*.42,W0-2*B,B*.46); g.fillStyle="#2c6d85"; for(let x=B;x<W0-B;x+=B*.8) g.fillRect(x,bot-B*.42,B*.4,4);
+        sy=bot-sh-B*.08;
+      } else if(f.room==="ground"){ // a rock ledge to stand on
+        g.fillStyle="#5b4a3c"; g.fillRect(B,bot-B*.2,W0-2*B,B*.24); g.fillStyle="#6f5b49"; for(let x=B;x<W0-B;x+=B*.9) g.fillRect(x,bot-B*.2,B*.45,4);
+        sy=bot-sh-B*.2;
+      } else if(f.room==="air"){ sy=top+(bandH-sh)/2; }
+      else if(hang){ sy=top+B*.3; }
+      // hands of the hanging mascot: the outer filled cells of its top row
+      const hands=hang? [ref[0].indexOf("k"), ref[0].lastIndexOf("k")] : [];
+      ord.forEach((ch,i)=>{ const done=L(ch).done, cx=W0-B-slotW*(i+.5), x0=cx-sw/2;
+        if(hang){ g.globalAlpha=done?1:.35; g.fillStyle="#2f7a2a"; hands.forEach(h=>g.fillRect(x0+h*px+px*.2, top, px*.6, sy-top+px)); g.globalAlpha=1; }
+        const spr = hang? f.spriteMove : (f.room==="air" && !done ? f.spriteMove : f.sprite);
+        drawPix(g,spr,x0,sy,px,done?1:.18);
+        label(ch,done,x0-Math.max(B*.35,px*3),sy+sh*.62,Math.min(B*.6,Math.max(B*.48,px*5))); });
     }
   });
   // treasure chests on the floor: one per word of every family
@@ -1057,7 +1197,7 @@ function drawRoom(){
   // emerald pile above the chests
   const pile=Math.min(S.gems,36); const px=Math.max(2,B/10), fy=H0-B*3.1;
   for(let i=0;i<pile;i++){ const col=i%18, row=Math.floor(i/18); drawPix(g,EMERALD, B*1.2+col*px*7 + (row%2)*px*3, fy-row*px*6, px); }
-  g.fillStyle="#fff"; g.font=`800 ${Math.round(B*.55)}px Rubik`; g.textAlign="left"; g.fillText(`${S.gems} אֶמֶרַלְדִּים`, B*1.2, fy-Math.ceil(pile/18)*px*6+px*2-6);
+  g.fillStyle="#fff"; g.font=`800 ${Math.round(B*.55)}px Rubik`; g.textAlign="left"; g.fillText(`${S.gems} אֶמֶרַלְדִּים`, B*1.2+18*px*7+px*5, fy+px*4.5); // beside the pile, so the bands above get more room
 }
 
 /* ---------- nav / parent ---------- */
