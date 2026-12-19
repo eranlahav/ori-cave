@@ -33,7 +33,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .seg button{background:var(--stone);color:#fff;font-size:18px;font-weight:700;padding:10px 14px}
 .seg button.on{background:var(--em2)}
 /* family tabs */
-.fams{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 18px 4px;flex:0 0 auto}
+.fams{display:flex;flex-wrap:nowrap;gap:12px;justify-content:center;padding:0 18px 4px;flex:0 0 auto}
 .fams.many{gap:8px}
 .fams.many .fam{font-size:18px;padding:6px 12px 6px 8px;gap:8px}
 .fams.many .fam small{font-size:14px}
@@ -44,7 +44,9 @@ button{font-family:inherit;cursor:pointer;border:0}
 .fam.on{opacity:1;background:var(--fc);box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.18),0 0 0 3px #000}
 .fam small{font-weight:500;opacity:.85;font-size:15px}
 /* home */
-#home .grid{flex:1;display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-content:center;padding:10px 24px 24px;overflow:auto}
+#home .grid{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;justify-content:center;align-items:center;padding:10px 24px 24px;overflow:hidden}
+/* two rows (letters, then words + games); fitHome() shrinks each row with zoom so both fit the screen, no scrolling */
+.hrow{display:flex;flex-wrap:nowrap;gap:18px;justify-content:center;flex:0 0 auto}
 .card{width:180px;height:220px;background:var(--stone);border-radius:6px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px;color:#fff;
   box-shadow:inset -6px -6px 0 rgba(0,0,0,.35),inset 6px 6px 0 rgba(255,255,255,.08),0 6px 0 #000}
 .card .mascot{position:absolute;top:0;width:70px;height:56px}
@@ -61,12 +63,6 @@ button{font-family:inherit;cursor:pointer;border:0}
 .card.game{background:#5a4326}
 .card.game .glyph{display:flex;align-items:center;justify-content:center;font-size:70px;color:var(--ink)}
 .card .ttl{font-size:20px;font-weight:800;text-shadow:2px 2px 0 #000}
-/* families with more than 6 letters: smaller letter cards so one row still fits */
-#home .grid.many{gap:12px}
-.grid.many .card:not(.words):not(.game){width:140px;height:184px}
-.grid.many .card:not(.words):not(.game) .glyph{width:100px;height:100px}
-.grid.many .card:not(.words):not(.game) .mascot{width:60px;height:48px}
-.rowbreak{flex-basis:100%;height:0}
 /* practice */
 #practice .stagebar{display:flex;gap:6px;align-items:center}
 .stg{font-size:16px;padding:6px 10px;border-radius:3px;background:#0006;color:#bbb}
@@ -661,14 +657,18 @@ function renderFams(){
   FAMILIES.forEach(f=>{
     const done=f.order.filter(c=>L(c).done).length;
     const b=document.createElement("button"); b.className="fam"+(f.id===S.family?" on":""); b.style.setProperty("--fc",f.color);
-    b.innerHTML=`<span class="ms">${pixSVG(f.sprite)}</span><span>${f.name}<br><small>${f.order.join(" ")} · ${done}/${f.order.length}</small></span>`;
+    const nm = FAMILIES.length>4 ? f.name.split(" ").slice(1).join(" ") : f.name; // "קבוצת" dropped so all tabs fit one row
+    b.innerHTML=`<span class="ms">${pixSVG(f.sprite)}</span><span>${nm}<br><small>${f.order.join(" ")} · ${done}/${f.order.length}</small></span>`;
     b.onclick=()=>{ S.family=f.id; save(); renderHome(); };
     box.appendChild(b);
   });
 }
 function renderHome(){
   updGems(); setModeSeg(); renderFams();
-  const F=fam(), g=document.getElementById("grid"); g.innerHTML=""; g.classList.toggle("many", F.order.length>6);
+  const F=fam(), grid=document.getElementById("grid"); grid.innerHTML="";
+  const row1=Object.assign(document.createElement("div"),{className:"hrow"}), row2=Object.assign(document.createElement("div"),{className:"hrow"});
+  grid.appendChild(row1); grid.appendChild(row2);
+  let g=row1;
   F.order.forEach((ch,i)=>{
     const st=L(ch), un=letterUnlocked(i);
     const c=document.createElement("button"); c.className="card"+(st.done?" done":"")+(un?"":" locked");
@@ -677,7 +677,7 @@ function renderHome(){
     c.onclick=()=>{ if(!un){ beep(200,.15); return; } startLetter(ch); };
     g.appendChild(c);
   });
-  g.appendChild(Object.assign(document.createElement("div"),{className:"rowbreak"}));
+  g=row2;
   const WORDS=F.words, anyWord = WORDS.some(wordUnlocked);
   const wc=document.createElement("button"); wc.className="card words"+(anyWord?"":" locked");
   const doneW=WORDS.filter(w=>W(w.id).done).length;
@@ -691,6 +691,23 @@ function renderHome(){
   const g2=document.createElement("button"); g2.className="card game";
   g2.innerHTML=`<div class="glyph" style="font-size:56px;font-weight:800"><span style="color:#1d2340">X</span><span style="color:#1f9d55">O</span></div><div class="ttl">אִיקְס עִיגּוּל</div>`;
   g2.onclick=()=>startXO(); g.appendChild(g2);
+  fitHome();
+}
+// shrink the family tabs and the two card rows (CSS zoom) until everything fits without scrolling
+function fitHome(){
+  const fams=document.getElementById("fams"), grid=document.getElementById("grid"), rows=[...grid.querySelectorAll(".hrow")];
+  if(!rows.length) return;
+  fams.style.zoom=1; rows.forEach(r=>r.style.zoom=1);
+  const fw=fams.clientWidth-36; if(fams.scrollWidth-36>fw) fams.style.zoom=Math.max(.6, fw/(fams.scrollWidth-36));
+  const W=grid.clientWidth-48, H=grid.clientHeight-34-18-12; // padding, gap between rows, card shadows
+  const w1=rows[0].scrollWidth, h1=rows[0].offsetHeight, w2=rows[1].scrollWidth, h2=rows[1].offsetHeight;
+  if(!W || !H || !h1 || !h2) return;
+  let k1=Math.min(1, W/w1), k2=Math.min(1, W/w2);
+  if(h1*k1+h2*k2>H){ // too tall: shrink the games row first (down to 55%), then the letters
+    k2=Math.max(Math.min(k2,.55), Math.min(k2,(H-h1*k1)/h2));
+    if(h1*k1+h2*k2>H){ const f=H/(h1*k1+h2*k2); k1*=f; k2*=f; }
+  }
+  rows[0].style.zoom=k1; rows[1].style.zoom=k2;
 }
 function setModeSeg(){ document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on", b.dataset.m===S.mode)); }
 document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{ S.mode=b.dataset.m; save(); setModeSeg(); });
@@ -736,7 +753,7 @@ function resize(){
 }
 window.addEventListener("resize", ()=>{
   const on=id=>document.getElementById(id).classList.contains("on");
-  if(on("practice")) resize(); else if(on("room")) drawRoom(); else if(on("xo")) xoResize();
+  if(on("practice")) resize(); else if(on("room")) drawRoom(); else if(on("xo")) xoResize(); else if(on("home")) fitHome();
 });
 
 function enterStage(){
@@ -1214,6 +1231,7 @@ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch
 // expose for testing
 window.__W={get S(){return S;}, FAMILIES, LETTERS, startLetter, startWord, startPicGame, startXO, get P(){return P;}, get geo(){return geo;}, get X(){return X;}, get G(){return G;}, renderHome, xoCommit};
 renderHome();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if(document.getElementById("home").classList.contains("on")) fitHome(); });
 </script>
 </body>
 </html>
