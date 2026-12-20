@@ -512,11 +512,12 @@ const FAMILIES = [
     showMe:"🐒 תַּרְאֶה לִי", watchMsg:"הַקּוֹף מַרְאֶה אֶת הַדֶּרֶךְ",
     newLetter:ch=>`קוֹף חָדָשׁ הִתְנַדְנֵד לַמְּעָרָה! ${ch}`,
     order:["ט","ש"],
-    // workbook page "קבוצת זנב הקוף": ט starts at the top right and curls down like the monkey's tail;
-    // ש starts in the middle, goes up and around. Traced from the cursive row on the page.
+    // workbook pp.58–59 "זנבות הקופים": both start at the BOTTOM, by the monkey's back, like drawing its tail.
+    // ט: from the end by the body, down, round the bottom, up the left side to the top tip.
+    // ש: from the bottom-right end, along the bottom, up the left, over the top, down into the middle (closes the loop).
     letters:{
-      "ט": {w:80, name:"טֵית", strokes:[curve([[64,0],[47,8],[29,23],[13,41],[3,62],[7,80],[20,94],[40,100],[60,95],[73,82],[76,64],[71,49],[65,47]])]},
-      "ש": {w:70, name:"שִׁין", strokes:[curve([[13,60],[28,57],[45,51],[58,36],[63,20],[54,7],[38,1],[20,3],[7,16],[1,38],[3,64],[13,85],[30,98],[48,99],[61,90],[65,75],[63,69]])]},
+      "ט": {w:80, name:"טֵית", strokes:[curve([[65,47],[71,49],[76,64],[73,82],[60,95],[40,100],[20,94],[7,80],[3,62],[13,41],[29,23],[47,8],[64,0]])]},
+      "ש": {w:70, name:"שִׁין", strokes:[curve([[63,69],[65,75],[61,90],[48,99],[30,98],[13,85],[3,64],[1,38],[7,16],[20,3],[38,1],[54,7],[63,20],[58,36],[45,51],[28,57],[13,60]])]},
     },
     words:[
       {id:"q_tov",    show:"טוֹב",   letters:["ט","ו","ב"]},

@@ -30,4 +30,5 @@ and the letter cards make room for it. The browser console warns about config mi
 - Bears (קְבוּצַת הַדֹּב): א ג ל ע ף ץ, traced from the cursive row of the workbook's bear page. ל climbs above
   the ceiling, ף and ץ end with a loop in the pit. Stroke start points follow the usual cursive way (א: the long
   line first, then the curve on the right); check with the teacher.
-- Monkeys (קְבוּצַת זְנַב הַקּוֹף): ט ש. ט starts at the top right and curls down like the tail; ש starts in the middle.
+- Monkeys (קְבוּצַת זְנַב הַקּוֹף): ט ש. both start at the bottom by the monkey's back, like drawing its tail (workbook pp.58–59):
+  ט goes down, round and up to the top tip; ש goes round the bottom, up and over, and closes the loop in the middle.
