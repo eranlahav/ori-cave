@@ -32,3 +32,9 @@ and the letter cards make room for it. The browser console warns about config mi
   line first, then the curve on the right); check with the teacher.
 - Monkeys (קְבוּצַת זְנַב הַקּוֹף): ט ש. both start at the bottom by the monkey's back, like drawing its tail (workbook pp.58–59):
   ט goes down, round and up to the top tip; ש goes round the bottom, up and over, and closes the loop in the middle.
+
+## Opened from the page of all the games
+That page opens the app in a tab of its own, with `?hub` in the address. Then (and only then) a house stands top right on every
+screen and closes the tab, which brings the page of the games back; the app's own 🏠 buttons turn into an arrow, one step back.
+Without `?hub`, as from the home-screen icon, nothing changes. Nothing is saved for it. If the browser refuses to close the tab,
+a line says to close it by hand. It is all in the first script of `<body>` and the last lines of the style.
