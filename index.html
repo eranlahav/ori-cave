@@ -29,6 +29,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .blk.ghost{background:transparent;box-shadow:none;opacity:.8}
 .gems{display:flex;align-items:center;gap:6px;font-size:24px;font-weight:800;text-shadow:2px 2px 0 #000}
 .gems svg{width:30px;height:30px}
+.emi svg{width:1.15em;height:1.15em;vertical-align:-.2em}
 .seg{display:flex;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 3px #000}
 .seg button{background:var(--stone);color:#fff;font-size:18px;font-weight:700;padding:10px 14px}
 .seg button.on{background:var(--em2)}
@@ -636,7 +637,13 @@ function drawPix(ctx, map, x, y, px, alpha=1){
   map.forEach((row,j)=>[...row].forEach((c,i)=>{ if(PAL[c]){ ctx.fillStyle=PAL[c]; ctx.fillRect(Math.round(x+i*px),Math.round(y+j*px),Math.ceil(px),Math.ceil(px)); }}));
   ctx.restore();
 }
-document.querySelectorAll(".emIcon").forEach(e=>e.innerHTML=pixSVG(EMERALD));
+/* one drawing of an emerald everywhere: the treasure from the reading app, also where a message used to show the tablet's own sign for a diamond */
+const EM_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#45F283" d="M12 1h1v1h-1zM11 2h2v1h-2zM16 2h2v1h-2zM9 3h1v1h-1zM20 4h1v1h-1zM5 8h1v1h-1zM3 9h1v1h-1zM7 9h3v1h-3zM18 9h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM6 11h2v1h-2zM5 12h2v1h-2zM12 14h1v1h-1zM12 15h1v1h-1z"/><path fill="#25E66C" d="M13 1h2v1h-2zM18 2h1v1h-1zM22 5h1v1h-1zM7 6h1v1h-1zM6 7h1v1h-1zM13 10h1v1h-1zM8 15h1v1h-1zM20 15h1v1h-1z"/><path fill="#0EE86A" d="M15 1h4v1h-4zM4 8h1v1h-1zM18 13h1v1h-1z"/><path fill="#06D14C" d="M19 1h1v1h-1zM19 2h2v1h-2zM20 3h3v1h-3zM8 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM19 12h4v1h-4zM20 13h4v1h-4zM21 14h2v1h-2zM7 15h1v1h-1zM21 15h1v1h-1zM8 16h1v1h-1zM8 17h1v1h-1zM8 18h2v1h-2zM8 19h3v1h-3zM8 20h3v1h-3zM8 21h3v1h-3zM8 22h2v1h-2zM8 23h1v1h-1z"/><path fill="#6FF99D" d="M13 2h2v1h-2zM19 5h1v1h-1zM19 6h1v1h-1zM8 7h1v1h-1zM18 7h3v1h-3zM18 8h1v1h-1zM6 9h1v1h-1zM5 10h1v1h-1zM12 11h1v1h-1zM8 12h1v1h-1zM12 13h1v1h-1z"/><path fill="#5AF58E" d="M15 2h1v1h-1zM10 3h2v1h-2zM20 5h2v1h-2zM20 6h2v1h-2zM7 7h1v1h-1zM6 8h4v1h-4zM19 8h1v1h-1zM4 9h2v1h-2zM14 9h4v1h-4zM3 10h2v1h-2zM6 10h1v1h-1zM4 11h2v1h-2zM8 11h1v1h-1zM7 12h1v1h-1zM12 12h1v1h-1zM7 13h1v1h-1zM10 16h1v1h-1z"/><path fill="#04B336" d="M21 2h1v1h-1zM23 6h1v1h-1zM24 7h1v1h-1zM26 8h1v1h-1zM19 9h1v1h-1zM25 9h4v1h-4zM21 10h1v1h-1zM25 10h3v1h-3zM2 11h1v1h-1zM19 11h1v1h-1zM21 11h2v1h-2zM26 11h1v1h-1zM2 12h2v1h-2zM23 12h1v1h-1zM2 13h4v1h-4zM3 14h4v1h-4zM23 14h1v1h-1zM4 15h3v1h-3zM6 16h2v1h-2zM4 17h1v1h-1zM7 17h1v1h-1zM11 17h1v1h-1zM7 18h1v1h-1zM11 18h1v1h-1zM5 19h1v1h-1zM7 19h1v1h-1zM11 19h1v1h-1zM5 20h3v1h-3zM5 21h3v1h-3zM11 21h1v1h-1zM7 22h1v1h-1zM11 22h1v1h-1zM18 22h2v1h-2zM11 23h1v1h-1zM14 23h7v1h-7zM9 24h1v1h-1zM11 24h10v1h-10z"/><path fill="#9EFAB6" d="M12 3h1v1h-1zM16 5h3v1h-3zM16 6h2v1h-2zM16 8h1v1h-1zM11 9h1v1h-1zM10 10h3v1h-3zM9 15h1v1h-1zM11 15h1v1h-1z"/><path fill="#DAFCDE" d="M13 3h1v1h-1zM12 4h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM10 7h4v1h-4zM12 8h2v1h-2zM9 12h2v1h-2zM8 14h2v1h-2zM11 14h1v1h-1z"/><path fill="#C6FCD0" d="M14 3h1v1h-1zM11 4h1v1h-1zM13 4h3v1h-3zM14 5h1v1h-1zM13 6h1v1h-1zM14 7h1v1h-1zM11 8h1v1h-1zM8 13h1v1h-1z"/><path fill="#AEFBC0" d="M15 3h3v1h-3zM16 4h1v1h-1zM9 5h1v1h-1zM15 5h1v1h-1zM14 6h2v1h-2zM15 7h2v1h-2zM14 8h2v1h-2zM12 9h1v1h-1zM11 12h1v1h-1z"/><path fill="#88F9A9" d="M18 3h1v1h-1zM9 4h2v1h-2zM17 4h3v1h-3zM8 6h1v1h-1zM18 6h1v1h-1zM9 7h1v1h-1zM17 7h1v1h-1zM10 8h1v1h-1zM17 8h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM9 11h3v1h-3z"/><path fill="#38E676" d="M19 3h1v1h-1zM8 5h1v1h-1zM8 10h1v1h-1zM6 13h1v1h-1z"/><path fill="#0BDE57" d="M21 4h2v1h-2zM5 7h1v1h-1zM14 10h5v1h-5zM13 11h6v1h-6zM13 12h6v1h-6zM20 14h1v1h-1zM9 16h1v1h-1zM9 17h2v1h-2zM10 18h1v1h-1zM10 22h1v1h-1zM9 23h2v1h-2zM10 24h1v1h-1z"/><path fill="#027B20" d="M23 4h1v1h-1zM24 5h1v1h-1zM25 6h1v1h-1zM29 10h1v1h-1zM26 12h1v1h-1zM25 13h1v1h-1zM23 15h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM21 17h2v1h-2zM21 18h1v1h-1zM21 19h3v1h-3zM21 20h3v1h-3zM21 21h3v1h-3zM4 22h2v1h-2zM21 22h3v1h-3zM5 23h2v1h-2zM21 23h3v1h-3zM6 24h3v1h-3zM21 24h1v1h-1zM9 25h2v1h-2zM12 25h6v1h-6zM20 25h1v1h-1zM10 26h10v1h-10zM12 27h7v1h-7zM13 28h1v1h-1zM13 29h1v1h-1zM17 29h1v1h-1zM13 30h6v1h-6z"/><path fill="#E6FDE6" d="M11 5h2v1h-2zM9 6h4v1h-4zM9 13h3v1h-3zM10 14h1v1h-1zM10 15h1v1h-1z"/><path fill="#03A32C" d="M23 5h1v1h-1zM24 6h1v1h-1zM22 7h2v1h-2zM25 7h3v1h-3zM21 8h5v1h-5zM27 8h2v1h-2zM20 9h5v1h-5zM29 9h1v1h-1zM19 10h2v1h-2zM22 10h3v1h-3zM28 10h1v1h-1zM20 11h1v1h-1zM23 11h3v1h-3zM27 11h1v1h-1zM24 12h2v1h-2zM24 13h1v1h-1zM2 14h1v1h-1zM2 15h2v1h-2zM22 15h1v1h-1zM2 16h4v1h-4zM2 17h2v1h-2zM5 17h2v1h-2zM12 17h9v1h-9zM2 18h5v1h-5zM12 18h9v1h-9zM2 19h3v1h-3zM6 19h1v1h-1zM12 19h9v1h-9zM2 20h3v1h-3zM11 20h10v1h-10zM3 21h2v1h-2zM12 21h9v1h-9zM6 22h1v1h-1zM12 22h6v1h-6zM20 22h1v1h-1zM7 23h1v1h-1zM12 23h2v1h-2zM11 25h1v1h-1zM18 25h2v1h-2z"/><path fill="#47DF77" d="M22 6h1v1h-1zM2 10h1v1h-1zM7 14h1v1h-1zM11 16h1v1h-1z"/><path fill="#2CCE5C" d="M21 7h1v1h-1zM3 11h1v1h-1zM12 16h2v1h-2zM20 16h1v1h-1z"/><path fill="#1CCB4F" d="M20 8h1v1h-1zM4 12h1v1h-1zM14 16h6v1h-6z"/><path fill="#02651A" d="M28 11h2v1h-2zM27 12h3v1h-3zM26 13h4v1h-4zM24 14h6v1h-6zM24 15h6v1h-6zM22 16h1v1h-1zM24 16h6v1h-6zM23 17h7v1h-7zM22 18h8v1h-8zM24 19h6v1h-6zM24 20h6v1h-6zM24 21h4v1h-4zM24 22h2v1h-2zM22 24h1v1h-1zM7 25h2v1h-2zM8 26h2v1h-2zM20 26h1v1h-1zM9 27h3v1h-3zM19 27h1v1h-1zM10 28h3v1h-3zM14 28h5v1h-5zM12 29h1v1h-1zM14 29h3v1h-3zM18 29h1v1h-1z"/><path fill="#16F46F" d="M13 13h5v1h-5zM19 13h1v1h-1zM13 14h7v1h-7zM13 15h7v1h-7z"/><path fill="#024F16" d="M26 22h1v1h-1zM24 23h3v1h-3zM23 24h3v1h-3zM21 25h4v1h-4zM21 26h3v1h-3zM20 27h3v1h-3zM19 28h3v1h-3zM19 29h1v1h-1z"/></svg>';
+document.querySelectorAll(".emIcon").forEach(e=>e.innerHTML=EM_SVG);
+const EM_IMG = new Image(); EM_IMG.src="data:image/svg+xml,"+encodeURIComponent(EM_SVG.replace("<svg ",'<svg width="32" height="32" '));
+/* the same emerald on a canvas; the small old one only until the picture has loaded */
+function drawEm(ctx,x,y,px){ if(EM_IMG.complete&&EM_IMG.naturalWidth){ ctx.imageSmoothingEnabled=false; ctx.drawImage(EM_IMG,Math.round(x),Math.round(y-px*.5),Math.round(px*10),Math.round(px*10)); } else drawPix(ctx,EMERALD,x,y,px); }
+function emText(el,t){ el.textContent=""; String(t||"").split("💎").forEach((s,i)=>{ if(i) el.insertAdjacentHTML("beforeend",'<span class="emi" role="img" aria-label="אמרלד">'+EM_SVG+'</span>'); el.append(s); }); }
 
 /* ---------- geometry helpers ---------- */
 function plen(p){ let s=0; for(let i=1;i<p.length;i++) s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]); return s; }
@@ -821,7 +828,7 @@ function renderStagebar(){
   const reps=document.getElementById("reps"); const n=stage().reps;
   reps.innerHTML = n>1 ? Array.from({length:n},(_,i)=>`<i class="${i<P.st.rep?"on":""}"></i>`).join("") : "";
 }
-function setMsg(t){ document.getElementById("msg").textContent=t||""; }
+function setMsg(t){ emText(document.getElementById("msg"),t); }
 function setActions(list){
   const a=document.getElementById("actions"); a.innerHTML="";
   list.forEach(o=>{ const b=document.createElement("button"); b.className="blk "+(o.c||""); b.textContent=o.t; b.onclick=o.f; a.appendChild(b); });
@@ -849,7 +856,7 @@ function drawGuide(extra){
     if(id==="watch"||id==="trace"){
       line(st, geo.half*2+8, "#8a7a5a", 1); line(st, geo.half*2, "#efe3c4", 1); // tunnel
       line(st, 3, "#b9a77d", 1, [8,10]);
-      if(id==="trace") geo.cps[k].forEach((p,j)=>{ const h=(P.hit&&P.hit[k])||0; if(j>0 && j>=h) drawPix(g,EMERALD,p[0]-H*.045,p[1]-H*.045,H*.01); });
+      if(id==="trace") geo.cps[k].forEach((p,j)=>{ const h=(P.hit&&P.hit[k])||0; if(j>0 && j>=h) drawEm(g,p[0]-H*.045,p[1]-H*.045,H*.01); });
       arrowAlong(g, st, H);
     } else if(id==="fade"){
       line(st, H*.07, "#1d2340", stage().alphas[P.st.rep]||.12);
@@ -999,7 +1006,7 @@ function finishItem(){
 let celeNext=null;
 function celebrate(text, art, next){
   celeNext=next||null;
-  document.getElementById("celeText").textContent=text; document.getElementById("celeArt").innerHTML=art;
+  emText(document.getElementById("celeText"),text); document.getElementById("celeArt").innerHTML=art;
   document.getElementById("cele").classList.add("on"); chord();
 }
 document.getElementById("celeOk").onclick=()=>{
@@ -1050,7 +1057,7 @@ function pickLetter(btn,c,p){
   const m=p.w.match(/^.[֑-ׇ]*/)[0];
   document.getElementById("picWord").innerHTML=`<span class="first">${m}</span>${p.w.slice(m.length)}`;
   S.games.pic.rounds++; if(G.first){ S.games.pic.firstTry++; S.gems+=1; G.score++; updGems(); }
-  document.getElementById("picMsg").textContent = G.first ? `נָכוֹן! ${LETTERS[c].name} +1 💎` : `נָכוֹן! ${LETTERS[c].name}`;
+  emText(document.getElementById("picMsg"), G.first ? `נָכוֹן! ${LETTERS[c].name} +1 💎` : `נָכוֹן! ${LETTERS[c].name}`);
   logEv({ev:"pic_ok", word:bare(p.w), first:G.first}); save();
   const act=document.getElementById("picAct"); act.innerHTML="";
   const go=document.createElement("button"); go.className="blk green"; go.textContent=`✏️ עַכְשָׁו כְּתֹב ${c}`;
@@ -1250,7 +1257,7 @@ function drawRoom(){
     g.fillStyle=done?"#ffcf4a":"#fff4"; g.font=`700 ${Math.round(Math.min(B*.45,cw*.32))}px Rubik`; g.textAlign="center"; g.fillText(done?w.show:"🔒", cx, H0-B-9*px-6); });
   // emerald pile above the chests
   const pile=Math.min(S.gems,36); const px=Math.max(2,B/10), fy=H0-B*3.1;
-  for(let i=0;i<pile;i++){ const col=i%18, row=Math.floor(i/18); drawPix(g,EMERALD, B*1.2+col*px*7 + (row%2)*px*3, fy-row*px*6, px); }
+  for(let i=0;i<pile;i++){ const col=i%18, row=Math.floor(i/18); drawEm(g, B*1.2+col*px*7 + (row%2)*px*3, fy-row*px*6, px); }
   g.fillStyle="#fff"; g.font=`800 ${Math.round(B*.55)}px Rubik`; g.textAlign="left"; g.fillText(`${S.gems} אֶמֶרַלְדִּים`, B*1.2+18*px*7+px*5, fy+px*4.5); // beside the pile, so the bands above get more room
 }
 
