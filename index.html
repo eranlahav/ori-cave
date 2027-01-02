@@ -609,23 +609,67 @@ const WORD_STAGES = [
 /* ---------- storage (own key, never touches ori.t3.* / ori.tab.*) ---------- */
 const KEY = "ori.write.v1";
 function blank(){ return {mode:"pen", gems:0, letters:{}, words:{}, unlockAll:false, skip:false, log:[], family:"bats", games:{pic:{rounds:0, firstTry:0}, xo:{ori:0, parent:0, draw:0}}}; }
-let S; try{ S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = blank(); }
+const kind = x => Array.isArray(x) ? "list" : x===null ? "none" : typeof x, obj = x => kind(x)==="object" ? x : {}, num = x => Number.isFinite(x) ? x : 0;
+/* a letter or a word that isn't one is as if it weren't there. In a broken one what is good stays: a stage or a repetition that doesn't exist is the first */
+function mend(l, stages){ for(const id in l){ const x=l[id]; if(kind(x)!=="object"){ delete l[id]; continue; } if(!Number.isInteger(x.stage) || !stages[x.stage]) x.stage=x.rep=0; if(!Number.isInteger(x.rep) || x.rep<0) x.rep=0; if(stages===STAGES || "writes" in x) x.writes=num(x.writes); } }
+/* the text in the key as a record, or null if it isn't one. A field of another kind than ours is as if it weren't there */
+function opened(raw){ const B=blank(); let x=null; try{ x=JSON.parse(raw); }catch(e){} if(kind(x)!=="object") return null; for(const k in B) if(kind(x[k])!==kind(B[k])) delete x[k];
+  mend(x.letters, STAGES); mend(x.words, WORD_STAGES); if(x.games) for(const g in B.games){ const G=x.games[g]=obj(x.games[g]); for(const k in B.games[g]) G[k]=num(G[k]); }
+  const e=Date.parse(x.emptied); if(!e || new Date(e).toISOString()!==x.emptied) delete x.emptied;
+  if("trouble" in x) x.trouble = kind(x.trouble)==="list" ? x.trouble.filter(y=>kind(y)==="object") : []; return Object.assign(B, x); }
+let SEEN = null; try{ SEEN = localStorage.getItem(KEY); }catch(e){} /* the text this window last read or wrote */
+let S = opened(SEEN) || blank();
+
+/* ---------- two windows on one tablet (2027-01-02) ----------
+   A window that was left open holds the progress of the moment it was opened, and used to write it over everything that was done since in another one.
+   Now every write first looks whether somebody else wrote since. If so the two are joined: what was added here since b (what both started from) is added to t (what is there now).
+   A window of the version before writes without looking. So nothing here goes below b, unless a parent emptied everything.
+   emptied: when that was. What is from before it doesn't come back.
+   ver: each write has a higher number than the one it came after. Text that changed without it is a window of the version before, or a file that was brought back: its settings aren't taken. */
+let famThere = null; /* {here, there}: another family was chosen in the other window. The one open here stays, and the choice there isn't undone */
+const famSaved = () => famThere && famThere.here===S.family ? famThere.there : S.family;
+const keysOf = (...l) => [...new Set(l.flatMap(Object.keys))], when = x => String(obj(x).t||""), byTime = l => l.sort((x,y)=>when(x)<when(y) ? -1 : when(x)>when(y) ? 1 : 0);
+/* the lines of a list that weren't in it before */
+function added(now, before){ const n=new Map(), s=x=>JSON.stringify(x); before.forEach(x=>n.set(s(x), (n.get(s(x))||0)+1)); return now.filter(x=>{ const c=n.get(s(x))||0; n.set(s(x), c-1); return c<1; }); }
+function join(){
+  let raw=null; try{ raw=localStorage.getItem(KEY); }catch(e){}
+  const t = raw===SEEN ? null : opened(raw); if(!t) return; /* nobody else wrote; or it is empty or can't be read, and then this window's own is written */
+  const b = opened(SEEN)||blank(), emptied = x=>String(x.emptied||""); SEEN=raw; S.ver=Math.max(num(S.ver), num(t.ver));
+  if(emptied(t)<emptied(S)){ S.log=byTime([...S.log, ...added(t.log.filter(x=>when(x)>emptied(S)), S.log)]).slice(-500); return; }
+  const low = emptied(t)===emptied(b), blind = low && num(t.ver)<=num(b.ver); /* low: not below b */
+  const sum = (b,m,t)=>Math.max(0, (low ? Math.max(num(t),num(b)) : num(t)) + num(m) - num(b)), lines = (b,m,t)=>byTime([...(low ? [...b, ...added(t,b)] : t), ...added(m,b)]);
+  const games={}; keysOf(t.games, S.games).forEach(g=>{ const [B,M,T]=[b,S,t].map(x=>obj(x.games[g])), G=t.games[g]??S.games[g]; if(kind(G)!=="object"){ games[g]=G; return; } games[g]={}; keysOf(T,M).forEach(k=>{ const v=T[k]??M[k]; games[g][k] = kind(v)==="number" ? sum(B[k],M[k],T[k]) : v; }); });
+  /* letters, words: done stays, what was written is added, and of the stages the further one, whole. Only a done one that is practised again here goes on from where he is */
+  const step = x=>x.done ? 1e4 : num(x.stage)*100+num(x.rep), at = P && P.kind!=="pic" ? {...P.st} : null;
+  const items = (b,m,t,open)=>{ const out={}; keysOf(t,m).forEach(id=>{ const B=obj(b[id]), M=obj(m[id]), T=low && step(obj(b[id]))>step(obj(t[id])) ? B : obj(t[id]);
+    const done = !!T.done || (!!M.done && !B.done), here = id===open ? done || step(M)>=step(T) : step(M)!==step(B) && step(M)>step(T);
+    out[id]={stage:0, rep:0, ...(here?M:T), done}; if("writes" in M || "writes" in T) out[id].writes=sum(B.writes, M.writes, obj(t[id]).writes); }); return out; };
+  const fam = blind || famSaved()!==b.family ? famSaved() : t.family; famThere = fam===S.family ? null : {here:S.family, there:fam};
+  const J = {gems:sum(b.gems,S.gems,t.gems), games, log:lines(b.log,S.log,t.log).slice(-500), family:S.family, ver:S.ver,
+    letters:items(b.letters, S.letters, t.letters, at && P.kind==="letter" && P.ch), words:items(b.words, S.words, t.words, at && P.kind==="word" && P.w.id)};
+  const trouble = new Map(lines(b.trouble||[], S.trouble||[], t.trouble||[]).map(x=>[when(x),x])); if(trouble.size) J.trouble=[...trouble.values()].slice(-5);
+  for(const k in t) if(!(k in J)) J[k] = k in S && (blind || JSON.stringify(S[k])!==JSON.stringify(b[k])) ? S[k] : t[k]; /* settings: what was changed here, otherwise what is there */
+  Object.assign(S, J); updGems();
+  if(at && P.was===undefined && (P.st.stage!==at.stage || P.st.rep!==at.rep)) P.was=at.stage; /* the picture is still of this stage. wentOn() brings it to the further one */
+}
 /* A save that fails is not lost in silence. First one quiet try more. If that fails too, a card says so and stays until it is saved: everything he did meanwhile is in S, and goes in with it.
    S.trouble: for the parents' corner, the last times it happened: {t: when it failed, why, size, ok: when it was saved}. A quiet try that worked leaves no line. */
 const SAVE_QUIET = 1200, SAVE_EVERY = 10000;
 let saveWait = 0, saveNext = 0, saveWhy = "";
 function write(){
+  join(); S.ver=num(S.ver)+1;
   const open = (S.trouble||[]).find(x=>!x.ok); if(open) open.ok = new Date().toISOString();
-  try{ localStorage.setItem(KEY, JSON.stringify(S)); return true; }catch(e){ if(open) delete open.ok; saveWhy = e && e.name || "Error"; return false; }
+  try{ const raw=JSON.stringify({...S, family:famSaved()}); localStorage.setItem(KEY, raw); SEEN=raw; return true; }catch(e){ if(open) delete open.ok; saveWhy = e && e.name || "Error"; return false; }
 }
 function save(){
   if(write()){ clearTimeout(saveWait); clearTimeout(saveNext); saveWait=saveNext=0; if(!$s("saveCard").hidden){ $s("saveCard").hidden=true; $s("saveRead")?.remove(); } return true; }
-  if(!saveWait && $s("saveCard").hidden) saveWait=setTimeout(()=>{ saveWait=0; if(!save()) saveFailed(); }, SAVE_QUIET);
+  if(!saveWait && $s("saveCard").hidden) saveWait=setTimeout(()=>{ saveWait=0; tryAgain(); }, SAVE_QUIET);
   return false;
 }
+function tryAgain(){ if(!save()) saveFailed(); if(!cur && !strokesInk.length) wentOn(); } /* not in the middle of a letter: then the picture waits for the end of it */
 function saveFailed(){
   clearTimeout(saveWait); saveWait=0; if(!(S.trouble||[]).some(x=>!x.ok)) S.trouble=[...(S.trouble||[]), {t:new Date().toISOString(), why:saveWhy, size:JSON.stringify(S).length}].slice(-5);
-  $s("saveCard").hidden=false; clearTimeout(saveNext); saveNext=setTimeout(()=>{ if(!save()) saveFailed(); }, SAVE_EVERY);
+  $s("saveCard").hidden=false; clearTimeout(saveNext); saveNext=setTimeout(tryAgain, SAVE_EVERY);
 }
 const $s = id => document.getElementById(id);
 function savesText(){ const at=t=>new Date(t).toLocaleString("he-IL",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"});
@@ -636,7 +680,7 @@ function saveRead(text){ if($s("saveRead")) return; const f=document.createEleme
 const SAVE_READER = "../ori-games/shell/read.html";
 document.addEventListener("DOMContentLoaded", ()=>{ let held=0, long=false; const b=$s("saveAgain");
   b.onpointerdown=()=>{ long=false; clearTimeout(held); held=setTimeout(()=>{ long=true; saveRead(b.textContent); }, 800); }; b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(held); b.oncontextmenu=e=>e.preventDefault();
-  b.onclick=()=>{ if(long){ long=false; return; } if(!save()) saveFailed(); };   /* a tap tries again, a long press reads the word, as in the games */
+  b.onclick=()=>{ if(long){ long=false; return; } tryAgain(); };   /* a tap tries again, a long press reads the word, as in the games */
   $s("saveSay").onclick=()=>saveRead($s("saveSay").textContent.replace(/\s+/g," ").trim()); });
 addEventListener("pagehide", ()=>{ if(saveWait || saveNext) write(); });
 function L(ch){ return S.letters[ch] || (S.letters[ch] = {stage:0, rep:0, done:false, writes:0}); }
@@ -750,7 +794,7 @@ function renderFams(){
     const b=document.createElement("button"); b.className="fam"+(f.id===S.family?" on":""); b.style.setProperty("--fc",f.color);
     const nm = FAMILIES.length>4 ? f.name.split(" ").slice(1).join(" ") : f.name; // "קבוצת" dropped so all tabs fit one row
     b.innerHTML=`<span class="ms">${pixSVG(f.sprite)}</span><span>${nm}<br><small>${f.order.join(" ")} · ${done}/${f.order.length}</small></span>`;
-    b.onclick=()=>{ S.family=f.id; save(); renderHome(); };
+    b.onclick=()=>{ join(); S.family=f.id; famThere=null; save(); renderHome(); }; /* join first: a choice here is later than the one in the other window */
     box.appendChild(b);
   });
 }
@@ -821,7 +865,12 @@ function startWord(w){
   if(P.st.done){ P.st.stage=0; P.st.rep=0; }
   openBoard();
 }
-function stage(){ return P.stages[P.st.stage]; }
+function stage(){ return P.stages[P.was ?? P.st.stage]; } /* the one in the picture */
+/* the other window got further in this letter (join): the picture goes there, and what he did here at another stage isn't counted for it */
+let moves = 0;
+function wentOn(){ if(!P || P.was===undefined) return false; moves++; enterStage(); return true; }
+/* what comes a moment after a success or a miss. It is of the picture he wrote in: if that went on since, or he left, it isn't done */
+function later(f, ms){ const m=moves; setTimeout(()=>{ if(P && m===moves && !wentOn()) f(); }, ms); }
 
 function resize(){
   const r=board.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1, 2.5);
@@ -848,7 +897,7 @@ window.addEventListener("resize", ()=>{
 });
 
 function enterStage(){
-  stopAnim(); clearInk(); P.hit=geo? geo.cps.map(()=>0):[]; P.strokeIdx=0; P.inked=false; P.failMsg="";
+  delete P.was; stopAnim(); clearInk(); P.hit=geo? geo.cps.map(()=>0):[]; P.strokeIdx=0; P.inked=false; P.failMsg="";
   renderStagebar(); setActions([]); setMsg(stageMsg());
   document.getElementById("modeHint").textContent = S.mode==="pen" ? "מצב עט: רק העט כותב, כף היד יכולה לנוח על המסך" : "מצב אצבע";
   drawGuide();
@@ -1012,31 +1061,31 @@ iC.addEventListener("pointerup", endStroke); iC.addEventListener("pointercancel"
 function fail(text){
   setMsg(text); beep(220,.15,"triangle",.06);
   logEv({ev:"miss", kind:P.kind, what:P.ch||P.w.id, stage:stage().id, why:text});
-  setTimeout(()=>{ clearInk(); P.hit=geo.cps.map(()=>0); P.strokeIdx=0; playDemo(false); setTimeout(()=>setMsg(stageMsg()),1400); }, 700);
+  later(()=>{ clearInk(); P.hit=geo.cps.map(()=>0); P.strokeIdx=0; playDemo(false); setTimeout(()=>setMsg(stageMsg()),1400); }, 700);
   save();
 }
 function success(){
   S.gems+=1; updGems(); chord(); setMsg("כׇּל הַכָּבוֹד אוֹרִי! +1 💎");
   if(P.kind==="letter"||P.kind==="pic") L(P.ch).writes++;
   logEv({ev:"ok", kind:P.kind, what:P.ch||P.w.id, stage:stage().id});
-  save(); setTimeout(nextRep, 900);
+  save(); later(nextRep, 900);
 }
 function askParent(){
   // show the model faintly for comparison ("open your eyes and check") + parent buttons
   setActions([
-    {t:"✓ נָכוֹן", c:"green", f:()=>{ showModelOverlay(); logEv({ev:"parent_ok", what:P.ch||P.w.id, stage:stage().id}); S.gems+=2; updGems(); chord(); setMsg("יוֹפִי! +2 💎"); setActions([]); save(); setTimeout(nextRep, 1300); }},
-    {t:"↺ עוֹד פַּעַם", c:"", f:()=>{ showModelOverlay(); logEv({ev:"parent_retry", what:P.ch||P.w.id, stage:stage().id}); setActions([]); save(); setTimeout(()=>{ clearInk(); P.inked=false; drawGuide(); setMsg(stageMsg()); }, 1500); }},
+    {t:"✓ נָכוֹן", c:"green", f:()=>{ showModelOverlay(); logEv({ev:"parent_ok", what:P.ch||P.w.id, stage:stage().id}); S.gems+=2; updGems(); chord(); setMsg("יוֹפִי! +2 💎"); setActions([]); save(); later(nextRep, 1300); }},
+    {t:"↺ עוֹד פַּעַם", c:"", f:()=>{ showModelOverlay(); logEv({ev:"parent_retry", what:P.ch||P.w.id, stage:stage().id}); setActions([]); save(); later(()=>{ clearInk(); P.inked=false; drawGuide(); setMsg(stageMsg()); }, 1500); }},
   ]);
 }
 function showModelOverlay(){ drawGuide(g=>geo.strokes.forEach(st=>{ g.save(); g.globalAlpha=.35; g.strokeStyle="#2bb35e"; g.lineWidth=geo.H*.05; g.lineCap="round"; g.lineJoin="round"; g.beginPath(); st.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.stroke(); g.restore(); })); }
 
 function nextRep(){
-  if(!P) return; const st=P.st; st.rep++;
+  if(!P || wentOn()) return; const st=P.st; st.rep++;
   if(st.rep>=stage().reps || S.skip){ advance(); return; }
   save(); enterStage();
 }
 function advance(){
-  const st=P.st; st.rep=0; st.stage++;
+  if(wentOn()) return; const st=P.st; st.rep=0; st.stage++;
   if(st.stage>=P.stages.length){ st.stage=P.stages.length-1; finishItem(); return; }
   save(); enterStage();
 }
@@ -1317,7 +1366,7 @@ document.getElementById("fsBtn").onclick=()=>{ const d=document.documentElement;
 const pp=document.getElementById("parent");
 document.getElementById("parentBtn").onclick=()=>{ document.getElementById("pUnlock").checked=S.unlockAll; document.getElementById("pSkip").checked=S.skip; { const T=savesText(); $s("pSaves").hidden=!T.length; $s("pSaves").replaceChildren(...T.map(t=>{ const d=document.createElement("div"); d.textContent=t; return d; })); } pp.classList.add("on"); };
 document.getElementById("pClose").onclick=()=>{ S.unlockAll=document.getElementById("pUnlock").checked; S.skip=document.getElementById("pSkip").checked; save(); pp.classList.remove("on"); renderHome(); };
-document.getElementById("pReset").onclick=()=>{ if(confirm("לאפס את כל ההתקדמות בכתיבה?")){ const m=S.mode; S=blank(); S.mode=m; save(); pp.classList.remove("on"); renderHome(); } };
+document.getElementById("pReset").onclick=()=>{ if(confirm("לאפס את כל ההתקדמות בכתיבה?")){ join(); const {mode,ver,emptied}=S; S=Object.assign(blank(), {mode, ver, emptied:new Date(Math.max(Date.now(), Date.parse(emptied)+1||0)).toISOString()}); /* later than the one before, also when the clock was set back */ famThere=null; save(); pp.classList.remove("on"); renderHome(); } };
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 // expose for testing
 window.__W={get S(){return S;}, FAMILIES, LETTERS, startLetter, startWord, startPicGame, startXO, get P(){return P;}, get geo(){return geo;}, get X(){return X;}, get G(){return G;}, renderHome, xoCommit};
