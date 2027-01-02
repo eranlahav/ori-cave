@@ -3,6 +3,11 @@
 Ori's handwriting app (cursive, pen or finger). https://eranlahav.github.io/ori-cave/
 Saved data: localStorage["ori.write.v1"] (same origin as ori-tablet, so it carries over).
 
+## Two windows on one tablet
+Every write first looks whether another window wrote since this one last read or wrote, and joins the two (`join()`): counts are added, "done" and the
+further stage stay, the log keeps both, a parent's setting stays. Nothing goes down unless a parent reset it (`emptied`, the time of the reset), also when a
+window of an older version wrote over it. `ver` rises with every write: text that changed without it has no say about settings. Check: `node tools/test-two-windows.js`, `node tools/test-save.js`.
+
 ## Adding a letter family
 Everything is driven by the `FAMILIES` array at the top of the script in `index.html`.
 Add one object with: `name`, `color`, mascot `sprite`/`spriteMove` (pixel maps), `order`,
