@@ -610,8 +610,13 @@ const WORD_STAGES = [
 const KEY = "ori.write.v1";
 function blank(){ return {mode:"pen", gems:0, letters:{}, words:{}, unlockAll:false, skip:false, log:[], family:"bats", games:{pic:{rounds:0, firstTry:0}, xo:{ori:0, parent:0, draw:0}}}; }
 const kind = x => Array.isArray(x) ? "list" : x===null ? "none" : typeof x, obj = x => kind(x)==="object" ? x : {}, num = x => Number.isFinite(x) ? x : 0;
+/* a letter or a word that isn't one is as if it weren't there. In a broken one what is good stays: a stage or a repetition that doesn't exist is the first */
+function mend(l, stages){ for(const id in l){ const x=l[id]; if(kind(x)!=="object"){ delete l[id]; continue; } if(!Number.isInteger(x.stage) || !stages[x.stage]) x.stage=x.rep=0; if(!Number.isInteger(x.rep) || x.rep<0) x.rep=0; if(stages===STAGES || "writes" in x) x.writes=num(x.writes); } }
 /* the text in the key as a record, or null if it isn't one. A field of another kind than ours is as if it weren't there */
-function opened(raw){ const B=blank(); let x=null; try{ x=JSON.parse(raw); }catch(e){} if(kind(x)!=="object") return null; for(const k in B) if(kind(x[k])!==kind(B[k])) delete x[k]; if("trouble" in x) x.trouble = kind(x.trouble)==="list" ? x.trouble.filter(y=>kind(y)==="object") : []; return Object.assign(B, x); }
+function opened(raw){ const B=blank(); let x=null; try{ x=JSON.parse(raw); }catch(e){} if(kind(x)!=="object") return null; for(const k in B) if(kind(x[k])!==kind(B[k])) delete x[k];
+  mend(x.letters, STAGES); mend(x.words, WORD_STAGES); if(x.games) for(const g in B.games){ const G=x.games[g]=obj(x.games[g]); for(const k in B.games[g]) G[k]=num(G[k]); }
+  const e=Date.parse(x.emptied); if(!e || new Date(e).toISOString()!==x.emptied) delete x.emptied;
+  if("trouble" in x) x.trouble = kind(x.trouble)==="list" ? x.trouble.filter(y=>kind(y)==="object") : []; return Object.assign(B, x); }
 let SEEN = null; try{ SEEN = localStorage.getItem(KEY); }catch(e){} /* the text this window last read or wrote */
 let S = opened(SEEN) || blank();
 
@@ -633,7 +638,7 @@ function join(){
   if(emptied(t)<emptied(S)){ S.log=byTime([...S.log, ...added(t.log.filter(x=>when(x)>emptied(S)), S.log)]).slice(-500); return; }
   const low = emptied(t)===emptied(b), blind = low && num(t.ver)<=num(b.ver); /* low: not below b */
   const sum = (b,m,t)=>Math.max(0, (low ? Math.max(num(t),num(b)) : num(t)) + num(m) - num(b)), lines = (b,m,t)=>byTime([...(low ? [...b, ...added(t,b)] : t), ...added(m,b)]);
-  const games={}; keysOf(t.games, S.games).forEach(g=>{ const [B,M,T]=[b,S,t].map(x=>obj(x.games[g])); games[g]={}; keysOf(T,M).forEach(k=>{ games[g][k]=sum(B[k],M[k],T[k]); }); });
+  const games={}; keysOf(t.games, S.games).forEach(g=>{ const [B,M,T]=[b,S,t].map(x=>obj(x.games[g])), G=t.games[g]??S.games[g]; if(kind(G)!=="object"){ games[g]=G; return; } games[g]={}; keysOf(T,M).forEach(k=>{ const v=T[k]??M[k]; games[g][k] = kind(v)==="number" ? sum(B[k],M[k],T[k]) : v; }); });
   /* letters, words: done stays, what was written is added, and of the stages the further one, whole. Only a done one that is practised again here goes on from where he is */
   const step = x=>x.done ? 1e4 : num(x.stage)*100+num(x.rep), at = P && P.kind!=="pic" ? {...P.st} : null;
   const items = (b,m,t,open)=>{ const out={}; keysOf(t,m).forEach(id=>{ const B=obj(b[id]), M=obj(m[id]), T=low && step(obj(b[id]))>step(obj(t[id])) ? B : obj(t[id]);
@@ -789,7 +794,7 @@ function renderFams(){
     const b=document.createElement("button"); b.className="fam"+(f.id===S.family?" on":""); b.style.setProperty("--fc",f.color);
     const nm = FAMILIES.length>4 ? f.name.split(" ").slice(1).join(" ") : f.name; // "קבוצת" dropped so all tabs fit one row
     b.innerHTML=`<span class="ms">${pixSVG(f.sprite)}</span><span>${nm}<br><small>${f.order.join(" ")} · ${done}/${f.order.length}</small></span>`;
-    b.onclick=()=>{ S.family=f.id; save(); renderHome(); };
+    b.onclick=()=>{ join(); S.family=f.id; famThere=null; save(); renderHome(); }; /* join first: a choice here is later than the one in the other window */
     box.appendChild(b);
   });
 }
@@ -862,7 +867,10 @@ function startWord(w){
 }
 function stage(){ return P.stages[P.was ?? P.st.stage]; } /* the one in the picture */
 /* the other window got further in this letter (join): the picture goes there, and what he did here at another stage isn't counted for it */
-function wentOn(){ if(!P || P.was===undefined) return false; enterStage(); return true; }
+let moves = 0;
+function wentOn(){ if(!P || P.was===undefined) return false; moves++; enterStage(); return true; }
+/* what comes a moment after a success or a miss. It is of the picture he wrote in: if that went on since, or he left, it isn't done */
+function later(f, ms){ const m=moves; setTimeout(()=>{ if(P && m===moves && !wentOn()) f(); }, ms); }
 
 function resize(){
   const r=board.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1, 2.5);
@@ -1053,20 +1061,20 @@ iC.addEventListener("pointerup", endStroke); iC.addEventListener("pointercancel"
 function fail(text){
   setMsg(text); beep(220,.15,"triangle",.06);
   logEv({ev:"miss", kind:P.kind, what:P.ch||P.w.id, stage:stage().id, why:text});
-  setTimeout(()=>{ if(wentOn()) return; clearInk(); P.hit=geo.cps.map(()=>0); P.strokeIdx=0; playDemo(false); setTimeout(()=>setMsg(stageMsg()),1400); }, 700);
+  later(()=>{ clearInk(); P.hit=geo.cps.map(()=>0); P.strokeIdx=0; playDemo(false); setTimeout(()=>setMsg(stageMsg()),1400); }, 700);
   save();
 }
 function success(){
   S.gems+=1; updGems(); chord(); setMsg("כׇּל הַכָּבוֹד אוֹרִי! +1 💎");
   if(P.kind==="letter"||P.kind==="pic") L(P.ch).writes++;
   logEv({ev:"ok", kind:P.kind, what:P.ch||P.w.id, stage:stage().id});
-  save(); setTimeout(nextRep, 900);
+  save(); later(nextRep, 900);
 }
 function askParent(){
   // show the model faintly for comparison ("open your eyes and check") + parent buttons
   setActions([
-    {t:"✓ נָכוֹן", c:"green", f:()=>{ showModelOverlay(); logEv({ev:"parent_ok", what:P.ch||P.w.id, stage:stage().id}); S.gems+=2; updGems(); chord(); setMsg("יוֹפִי! +2 💎"); setActions([]); save(); setTimeout(nextRep, 1300); }},
-    {t:"↺ עוֹד פַּעַם", c:"", f:()=>{ showModelOverlay(); logEv({ev:"parent_retry", what:P.ch||P.w.id, stage:stage().id}); setActions([]); save(); setTimeout(()=>{ if(wentOn()) return; clearInk(); P.inked=false; drawGuide(); setMsg(stageMsg()); }, 1500); }},
+    {t:"✓ נָכוֹן", c:"green", f:()=>{ showModelOverlay(); logEv({ev:"parent_ok", what:P.ch||P.w.id, stage:stage().id}); S.gems+=2; updGems(); chord(); setMsg("יוֹפִי! +2 💎"); setActions([]); save(); later(nextRep, 1300); }},
+    {t:"↺ עוֹד פַּעַם", c:"", f:()=>{ showModelOverlay(); logEv({ev:"parent_retry", what:P.ch||P.w.id, stage:stage().id}); setActions([]); save(); later(()=>{ clearInk(); P.inked=false; drawGuide(); setMsg(stageMsg()); }, 1500); }},
   ]);
 }
 function showModelOverlay(){ drawGuide(g=>geo.strokes.forEach(st=>{ g.save(); g.globalAlpha=.35; g.strokeStyle="#2bb35e"; g.lineWidth=geo.H*.05; g.lineCap="round"; g.lineJoin="round"; g.beginPath(); st.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.stroke(); g.restore(); })); }
@@ -1358,7 +1366,7 @@ document.getElementById("fsBtn").onclick=()=>{ const d=document.documentElement;
 const pp=document.getElementById("parent");
 document.getElementById("parentBtn").onclick=()=>{ document.getElementById("pUnlock").checked=S.unlockAll; document.getElementById("pSkip").checked=S.skip; { const T=savesText(); $s("pSaves").hidden=!T.length; $s("pSaves").replaceChildren(...T.map(t=>{ const d=document.createElement("div"); d.textContent=t; return d; })); } pp.classList.add("on"); };
 document.getElementById("pClose").onclick=()=>{ S.unlockAll=document.getElementById("pUnlock").checked; S.skip=document.getElementById("pSkip").checked; save(); pp.classList.remove("on"); renderHome(); };
-document.getElementById("pReset").onclick=()=>{ if(confirm("לאפס את כל ההתקדמות בכתיבה?")){ join(); const {mode,ver}=S; S=Object.assign(blank(), {mode, ver, emptied:new Date().toISOString()}); famThere=null; save(); pp.classList.remove("on"); renderHome(); } };
+document.getElementById("pReset").onclick=()=>{ if(confirm("לאפס את כל ההתקדמות בכתיבה?")){ join(); const {mode,ver,emptied}=S; S=Object.assign(blank(), {mode, ver, emptied:new Date(Math.max(Date.now(), Date.parse(emptied)+1||0)).toISOString()}); /* later than the one before, also when the clock was set back */ famThere=null; save(); pp.classList.remove("on"); renderHome(); } };
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 // expose for testing
 window.__W={get S(){return S;}, FAMILIES, LETTERS, startLetter, startWord, startPicGame, startXO, get P(){return P;}, get geo(){return geo;}, get X(){return X;}, get G(){return G;}, renderHome, xoCommit};
